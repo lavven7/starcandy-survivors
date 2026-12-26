@@ -3,7 +3,7 @@ let s=fs.readFileSync('index.html','utf8')
 const els={},ctx=new Proxy({},{get:()=>()=>{}})
 global.Image=class{}
 function el(){return {classList:{toggle(){}},style:{},children:[],set innerHTML(v){this.children=[]},setAttribute(){},blur(){},append(b){this.children.push(b)},getContext:()=>ctx}}
-global.document={querySelectorAll:()=>Array.from({length:5},el),querySelector:k=>els[k]??=el(),createElement:el}
+global.document={querySelectorAll:()=>Array.from({length:3},el),querySelector:k=>els[k]??=el(),createElement:el}
 global.localStorage={getItem(k){return this[k]},setItem(k,v){this[k]=v}}
 global.requestAnimationFrame=()=>{}
 new Function('assert',s.split('<script>')[1].split('</script>')[0]+ `
@@ -11,7 +11,7 @@ const [idx,policy,count]=process.argv.slice(2).map(Number)
 for(let i=0;i<count;i++){
  let seed=123456+i*711
  Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- chosen=i%5;selectLevel();choose(levels[idx]);start.onclick()
+ chosen=i%3;selectLevel();choose(levels[idx]);start.onclick()
  let frame=0,peak=0,bl=0
  while(mode==='play'&&t<difficulty.time+650){
  if(frame++%15===0){
@@ -33,7 +33,7 @@ for(let i=0;i<count;i++){
  tick(1/60)
  if(boss&&!bl)bl=level
  if(mode==='level'){
- let choice=policy===3?0:policy!==5&&hp<difficulty.hp+(chosen===1?1:0)?2:policy===4?0:power<2||power<6&&rate<.24||rate<=.1?0:1
+ let choice=policy===3?0:policy!==5&&hp<difficulty.hp+(chosen===0?1:0)?2:policy===4?0:power<2||power<6&&rate<.24||rate<=.1?0:1
  advanceReward(.5);$('#info').children[choice].onclick();advanceReward(.7)
  }
  peak=Math.max(peak,foes.length)
