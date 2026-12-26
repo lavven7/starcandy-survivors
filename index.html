@@ -78,8 +78,14 @@ article em{color:#a41e3f;font-size:.8em;font-style:normal}
 #choices button:nth-child(3){--accent:#ffda49}
 #choices button.active{background:var(--accent);box-shadow:inset 0 0 0 2px white,0 4px #503960}
 #choices button canvas{pointer-events:none}
+
+#guide{position:absolute;left:5%;top:3%;background:#b4eeec;font-size:4cqw}
+section[hidden]~#guide,section.selecting~#guide,section.paused~#guide,section.reward~#guide,main:has(#guide:not([hidden])):has(section:not([hidden])) #score{display:none}
+.monster{min-height:5.6em;line-height:1.45;display:flow-root}
+.monster canvas{float:left;width:4em;height:4em;margin-right:.65em;image-rendering:pixelated;background:#f1eaff}
+.monster strong{font-size:.8em;color:#76528a}
 </style>
-<main><canvas width="840" height="1400"></canvas><header><span id="score"></span><b id="life"></b><button id="pause" aria-label="일시정지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="3" width="6" height="18" rx="1.4"/><rect x="14" y="3" width="6" height="18" rx="1.4"/></svg></button></header><div id="skills" hidden></div><section id="menu"><small id="tag">치이카와 비공식 팬게임</small><h1 id="title">별사탕 생존전</h1><div id="skillPrompt">강화할 스킬을 선택하세요</div><div id="levels"></div><p id="info">드래그로 이동 · 가까운 적 자동 공격<br>캐릭터를 고르고 토벌을 시작해요!</p><button id="start">난이도 선택 ▶</button><button id="bgm">음악 켜짐</button><button id="retry">처음부터 다시 도전</button><button hidden id="back">← 캐릭터 선택</button><br><label id="pick">＋ 캐릭터 이미지 선택<input hidden type="file" accept="image/*"></label><div id="choices"><button aria-label="치이카와"></button><button aria-label="하치와레"></button><button aria-label="우사기"></button></div></section><button id="trophy">★ 업적 도감</button>
+<main><canvas width="840" height="1400"></canvas><header><span id="score"></span><b id="life"></b><button id="pause" aria-label="일시정지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="3" width="6" height="18" rx="1.4"/><rect x="14" y="3" width="6" height="18" rx="1.4"/></svg></button></header><div id="skills" hidden></div><section id="menu"><small id="tag">치이카와 비공식 팬게임</small><h1 id="title">별사탕 생존전</h1><div id="skillPrompt">강화할 스킬을 선택하세요</div><div id="levels"></div><p id="info">드래그로 이동 · 가까운 적 자동 공격<br>캐릭터를 고르고 토벌을 시작해요!</p><button id="start">난이도 선택 ▶</button><button id="bgm">음악 켜짐</button><button id="retry">처음부터 다시 도전</button><button hidden id="back">← 캐릭터 선택</button><br><label id="pick">＋ 캐릭터 이미지 선택<input hidden type="file" accept="image/*"></label><div id="choices"><button aria-label="치이카와"></button><button aria-label="하치와레"></button><button aria-label="우사기"></button></div></section><button id="guide">몬스터 도감</button><button id="trophy">★ 업적 도감</button>
 <aside id="toast" role="status" hidden>★ 업적 달성 ★<b id="toastName"></b></aside><dialog id="book"><div id="bar"><b id="total"></b><button id="close">닫기</button></div><div id="entries"></div></dialog></main>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),ink='#503960',menu=$('#menu'),start=$('#start')
@@ -347,7 +353,7 @@ function notifyStep(dt){
  toast.hidden=toastLeft<=0
 }
 let before=[]
-function beginRun(){ending=null;twins=false;firstTwin=null;stationary=0;rage=null;beat=nextBeat=0;
+function beginRun(){flushJournal();lastWrite=0;ending=null;twins=false;firstTwin=null;stationary=0;rage=null;beat=nextBeat=0;
  before=earned();hits=0
  if(progress.started)progress.retries++
  progress.started=true;save()
@@ -539,6 +545,7 @@ function scoreBeat(){
  }else note([293.66,220,261.63,196][i%4],.42,.024,'sine')
 }
 function enrage(){
+ recordMonster(5)
  rage={at:t,hits,stage:-1,left:2,label:'어머니가 아니야… 호랑이다!',marks:[],final:false}
  rain=[];beat=nextBeat=0;progress.fury=1;save()
 }
@@ -690,10 +697,10 @@ const beast=[
 '..kkookwwwwwkookk..',
 '..koookwwwwwkoook..',
 '..kkkkk.....kkkkk..']
-function taleBoss(a){
+function taleBoss(a,g=sceneContext,form){
  const palette={k:'#301c32',h:'#624263',s:'#ffd1a1',w:'#fff4cf',g:'#32928b',r:'#bd2444',p:'#ff947e',o:'#ff9029'}
- const reveal=rage&&t-rage.at<.85
- const tiger=rage&&(!reveal||Math.floor((t-rage.at)*8)%2===1)
+ const reveal=form===undefined&&rage&&t-rage.at<.85
+ const tiger=form??(rage&&(!reveal||Math.floor((t-rage.at)*8)%2===1))
  const art=tiger?beast:disguise
  g.save();g.translate(Math.round(a.x),Math.round(a.y+3*Math.sin(t*6)))
  if(reveal){
@@ -722,7 +729,7 @@ function taleBoss(a){
  }
  g.restore()
 }
-function sibling(a){
+function sibling(a,g=sceneContext){
  const sun=a.side<0,solo=firstTwin!==null
  const gold=sun?'#ffba33':'#a7edff',robe=sun?'#da473c':'#4462bc'
  g.save();g.translate(Math.round(a.x),Math.round(a.y+2*Math.sin(t*5)))
@@ -768,6 +775,7 @@ function moveTwin(a,d){
  }
 }
 function settle(win,both=false){
+ flushJournal()
  ending=null
  if(both)unlock('tilDeath')
  best=Math.max(best,points)
@@ -796,7 +804,7 @@ function lastShots(d){
    q.x+=q.v*d;q.y+=q.w*d;q.ttl-=d
    if(!q.volley.spent&&near(a,q,56)){
     q.volley.spent=true;a.h-=Math.min(20,10+power)
-    if(a.h<=0){points+=1000*difficulty.mult;return settle(false,true)}
+    if(a.h<=0){recordMonster(species(a),true);points+=1000*difficulty.mult;return settle(false,true)}
    }
   }
   shots=shots.filter(q=>!q.volley.spent&&q.ttl>0)
@@ -804,6 +812,96 @@ function lastShots(d){
  }
 }
 let stationary=0
+const guide=[
+ ['몽글이','추적형','천천히 따라와요. 한쪽으로 모아 관통탄으로 정리하세요.'],
+ ['쏜살이','돌진형','날개를 접고 붉은 선을 그리면 옆으로 피하세요. 돌진 직후 잠깐 멈춰요.'],
+ ['해님','중간 보스','오누이 중 한 명이 남으면 공격이 빨라져요. 금빛 탄환을 조심하세요.'],
+ ['달님','중간 보스','해님과 반대편을 돌며 달빛 탄환을 쏴요. 두 사람을 번갈아 노려 보세요.'],
+ ['어머니?','최종 보스','붉은 조준선이 멈추면 자리를 옮기세요. 체력이 줄면 탄막이 퍼져요.'],
+ ['호랑이','광폭화','어려움에서 체력 15%에 등장해요. 최후의 일격은 민트색 원 안에서 피하세요.']
+]
+const journal=progress.journal??={}
+let dirty=false,lastWrite=0
+function recordMonster(i,kill=false){
+ if(!journal[i]||kill){
+  const row=journal[i]??={kills:0}
+  if(kill)row.kills++
+  dirty=true
+ }
+}
+function flushJournal(){
+ if(dirty){save();dirty=false;lastWrite=t}
+}
+if(typeof window!=='undefined')window.addEventListener('pagehide',flushJournal)
+function species(a){return a.b?(rage?5:4):a.side?(a.side<0?2:3):a.fast?1:0}
+$('#guide').onclick=()=>{
+ $('#total').textContent='몬스터 도감  '+Object.keys(journal).length+' / '+guide.length
+ const list=$('#entries');list.innerHTML='<p>만난 몬스터의 모습과 공략이 기록돼요.</p>'
+ guide.forEach(([name,type,tip],i)=>{
+  const card=document.createElement('article'),row=journal[i]
+  card.className='monster'
+  card.innerHTML=row?'<strong>토벌 '+row.kills+'회</strong><b>'+name+'</b><div>'+type+' · '+tip+'</div>':'<b>???</b><div>아직 만나지 못했어요.</div>'
+  const icon=document.createElement('canvas');icon.width=icon.height=128
+  const ctx=icon.getContext('2d')
+  if(!row){ctx.font='bold 68px system-ui';ctx.fillStyle='#aa96ad';ctx.fillText('?',48,88)}
+  else if(i<2)critter({x:64,y:64,fast:i===1},ctx,6)
+  else if(i<4){ctx.scale(2,2);sibling({x:32,y:32,side:i===2?-1:1},ctx)}
+  else taleBoss({x:64,y:64},ctx,i===5)
+  card.prepend(icon);list.append(card)
+ })
+ book.showModal();list.scrollTop=0
+}
+function critter(a,g=sceneContext,scale=2){
+ const fly=a.fast,bob=Math.sin(t*(fly?13:6)+a.x*.012)
+ g.save();g.translate(Math.round(a.x),Math.round(a.y))
+ if(a.wind>0){
+  g.strokeStyle='#ba314d';g.lineWidth=3;g.setLineDash([7,5]);g.beginPath();g.moveTo(0,0);g.lineTo(a.vx*145,a.vy*145);g.stroke()
+  g.font='bold 20px system-ui';g.fillStyle='#b61339';g.fillText('!',-3,-22)
+ }
+ g.scale(scale,scale)
+ function block(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ const k='#392843',light=fly?'#ffae68':'#ceaaff',shade=fly?'#dd5658':'#8962c9'
+ block(-5,6,10,2,'#52355835')
+ g.translate(0,Math.round(bob*(fly?1:1.5)))
+ for(const side of [-1,1]){
+  g.save();g.scale(side,1)
+  if(fly){
+   g.translate(5,a.wind>0?1:Math.round(bob*2))
+   block(0,-3,4,5,k);block(3,-5,2,5,k);block(1,-2,2,3,'#fff9d2');block(3,-4,1,4,'white')
+  }else{
+   block(1,3,5,3,k);block(2,4,3,1,shade)
+   block(1,-8,3,4,k);block(2,-7,1,3,'#8ae599')
+  }
+  g.restore()
+ }
+ const shape=fly?[3,5,6,6,7,7,6,5,4,2]:[3,5,6,7,7,8,8,8,7,6,4]
+ shape.forEach((w,j)=>{
+  block(-w,j-6,w*2,1,k)
+  if(j>0&&j<shape.length-1)block(1-w,j-6,w*2-2,1,j>=7?shade:light)
+ })
+ block(-4,-4,3,1,'#fff5dd')
+ for(let z of [-4,2]){
+  block(z,-1,2,2,k);block(z,1,2,1,'#ff81a0')
+  if(fly)block(z===2?3:-4,-2,2,1,k)
+ }
+ block(-1,1,2,1,k)
+ g.restore()
+}
+function enemyStep(a,d,dx,dy,r){
+ if(a.fast){
+  if(a.rest>0){a.rest-=d;return}
+  if(a.rush>0){
+   const step=Math.min(a.rush,d)*415
+   a.x+=a.vx*step;a.y+=a.vy*step;a.rush-=d
+   if(a.rush<=0)a.rest=.55
+   return
+  }
+  if(a.wind>0){if((a.wind-=d)<=0)a.rush=.35;return}
+  if(r<167&&r>49){a.wind=.72;a.vx=dx/r;a.vy=dy/r;return}
+ }
+ const step=d*difficulty.speed*(a.fast?111:47+Math.min(1,t/difficulty.time)*41.4)
+ a.x+=step*dx/r;a.y+=step*dy/r
+}
 function tick(d){
  if(ending)return lastShots(d)
  impact=false
@@ -835,10 +933,10 @@ function tick(d){
  let target,dist=Infinity
  for(let a of foes){
  let dx=x-a.x,dy=y-a.y,r=Math.hypot(dx,dy)||1
+ if(a.b||a.side||(a.x>-20&&a.x<440&&a.y>-20&&a.y<720))recordMonster(species(a))
  if(a.b){bossStep(a,d);target=a;dist=r;continue}
  if(a.side){moveTwin(a,d);if(r<dist){target=a;dist=r}continue}
- let step=d*difficulty.speed*(a.fast?111:47+Math.min(1,t/difficulty.time)*41.4)
- a.x+=step*dx/r;a.y+=step*dy/r
+ enemyStep(a,d,dx,dy,r)
  if(r<dist){target=a;dist=r}
 
  if(r>540&&!a.b){a.x=x- dx/r*400;a.y=y-dy/r*400}
@@ -869,7 +967,8 @@ function tick(d){
   a.h-=Math.min(20,10+power);if(difficulty.rank===2&&!rage&&a.h<=9000)enrage()
  }else{
  if(level>=6&&!q.pierced){q.pierced=a}else if(q.pierced===a)continue;else q.ttl=0;a.h-=power}
- if(a.h<=0){if(++stationary===10)unlock("delivery");tone(510+xp*10);points+=(a.b?1000:a.side?500:100)*difficulty.mult;gems.push({x:a.x,y:a.y});for(let i=0;i<6;i++)fx.push({x:a.x,y:a.y,r:8,i})}
+ if(t>=(a.spark||0))a.spark=t+.29
+ if(a.h<=0){recordMonster(species(a),true);if(++stationary===10)unlock("delivery");tone(510+xp*10);points+=(a.b?1000:a.side?500:100)*difficulty.mult;gems.push({x:a.x,y:a.y});for(let i=0;i<6;i++)fx.push({x:a.x,y:a.y,r:8,i})}
  break
  }}
  gems=gems.filter(q=>{
@@ -885,6 +984,7 @@ function tick(d){
  if(safe<=0&&(impact||foes.some(a=>near(a,{x,y},a.b?60:35))||rain.some(q=>near(q,{x,y},22)))){tone(140,.3);hits++;hp--;safe=grace}
  rain=rain.filter(q=>(q.life-=d)>0&&near(q,{x,y},650))
  fx=fx.filter(a=>{a.r-=22*d;a.x+=Math.cos(a.i*4)*120*d;a.y+=Math.sin(a.i*4)*120*d;return a.r>0})
+ if(dirty&&t-lastWrite>=2)flushJournal()
  if(win||hp<=0){
   if(win&&hp<=0)return settle(false,true)
   if(!boss)return settle(false)
@@ -937,7 +1037,15 @@ if(!ending&&foes[0]?.aim){
 }
 for(let a of shots)star(a.x,a.y,10,accents[chosen])
 for(let a of rain)dot(a.x,a.y,8,a.side<0?'#ffaf24':a.side>0?'#adf4ff':'#7864cf',true)
-for(let a of foes){if(a.b)taleBoss(a);else if(a.side)sibling(a);else sprite(a.b||a.fast?4:3,a.x,a.y+3*Math.sin(t*6+a.x*.03),a.b?106:a.side?64:a.fast?32:42);
+for(let a of foes){if(a.b)taleBoss(a);else if(a.side)sibling(a);else critter(a)
+ if(a.spark>t+.18){
+  const r=a.b?37:a.side?24:12
+  g.save();g.fillStyle='white'
+  for(const sign of [-1,1]){
+   g.fillRect(a.x+sign*r-5,a.y-1,11,3);g.fillRect(a.x+sign*r-1,a.y-5,3,11)
+  }
+  g.restore()
+ }
  if(a.side){
  g.save();g.textAlign='center';g.font='bold 15px system-ui';g.fillStyle=ink;g.fillText(a.side<0?'해님':'달님',a.x,a.y-48)
  g.fillRect(a.x-30,a.y-44,60,7);g.fillStyle=a.side<0?'#ffc637':'#9feeff'
