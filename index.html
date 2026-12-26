@@ -50,8 +50,10 @@ strong{float:right}progress{width:100%;height:9px;accent-color:#418e66}
 @media(prefers-reduced-motion:reduce){#menu.reward,#menu.reward.done,.reward h1,.reward #info button{animation:none;transition:none}}
 #pause{width:max(44px,11cqw);height:max(44px,11cqw);padding:0;line-height:0}
 #pause svg{width:58%;height:58%}
+#skillPrompt{display:none}
+.reward #skillPrompt{display:block;margin:0 0 2cqw;font-size:4.8cqw;text-shadow:0 2px 3px #382e50}
 </style>
-<main><canvas width="840" height="1400"></canvas><header><span id="score"></span><b id="life"></b><button id="pause" aria-label="일시정지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="3" width="6" height="18" rx="1.4"/><rect x="14" y="3" width="6" height="18" rx="1.4"/></svg></button></header><section id="menu"><small id="tag">몽실이의</small><h1 id="title">별사탕 생존전</h1><div id="levels"></div><p id="info">드래그로 이동 · 가까운 적 자동 공격<br>캐릭터를 고르고 토벌을 시작해요!</p><button id="start">난이도 선택 ▶</button><button id="bgm">음악 켜짐</button><button id="retry">처음부터 다시 도전</button><button hidden id="back">← 캐릭터 선택</button><br><label id="pick">＋ 캐릭터 이미지 선택<input hidden type="file" accept="image/*"></label><div id="choices"><button>🐰</button><button>🐻</button><button>🐸</button></div></section><button id="trophy">★ 업적 도감</button>
+<main><canvas width="840" height="1400"></canvas><header><span id="score"></span><b id="life"></b><button id="pause" aria-label="일시정지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="3" width="6" height="18" rx="1.4"/><rect x="14" y="3" width="6" height="18" rx="1.4"/></svg></button></header><section id="menu"><small id="tag">몽실이의</small><h1 id="title">별사탕 생존전</h1><div id="skillPrompt">강화할 스킬을 선택하세요</div><div id="levels"></div><p id="info">드래그로 이동 · 가까운 적 자동 공격<br>캐릭터를 고르고 토벌을 시작해요!</p><button id="start">난이도 선택 ▶</button><button id="bgm">음악 켜짐</button><button id="retry">처음부터 다시 도전</button><button hidden id="back">← 캐릭터 선택</button><br><label id="pick">＋ 캐릭터 이미지 선택<input hidden type="file" accept="image/*"></label><div id="choices"><button>🐰</button><button>🐻</button><button>🦕</button></div></section><button id="trophy">★ 업적 도감</button>
 <dialog id="book"><div id="bar"><b id="total"></b><button id="close">닫기</button></div><div id="entries"></div></dialog></main>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),ink='#503960',menu=$('#menu'),start=$('#start')
@@ -86,7 +88,7 @@ function selectLevel(){
 $('#back').onclick=()=>{
  mode='home';$('#pick').style.display='';menu.className='';$('#back').hidden=true
  $('#tag').textContent='몽실이의';$('#title').textContent='별사탕 생존전'
- $('#info').innerHTML=['토끼 · 이동 속도 증가','곰 · 최대 체력 +1','개구리 · 빠른 연사'][chosen]+'<br>보석을 모아 레벨 6에서 관통탄 진화!'
+ $('#info').innerHTML=['토끼 · 이동 속도 증가','곰 · 최대 체력 +1','아기 공룡 · 빠른 연사'][chosen]+'<br>보석을 모아 레벨 6에서 관통탄 진화!'
  start.textContent='난이도 선택 ▶'
 }
 
@@ -103,7 +105,7 @@ g.restore()}
 
 let chosen=0,ac
 const buttons=document.querySelectorAll('#choices button')
-buttons.forEach((b,i)=>{b.onclick=()=>{chosen=i;pic=null;if(mode==='home')$('#info').innerHTML=['토끼 · 이동 속도 증가','곰 · 최대 체력 +1','개구리 · 빠른 연사'][i]+'<br>보석을 모아 레벨 6에서 관통탄 진화!';buttons.forEach(z=>z.classList.toggle('active',z===b))}})
+buttons.forEach((b,i)=>{b.onclick=()=>{chosen=i;pic=null;if(mode==='home')$('#info').innerHTML=['토끼 · 이동 속도 증가','곰 · 최대 체력 +1','아기 공룡 · 빠른 연사'][i]+'<br>보석을 모아 레벨 6에서 관통탄 진화!';buttons.forEach(z=>z.classList.toggle('active',z===b))}})
 buttons[0].onclick()
 const colors={k:'#382e50',p:'#ff8399',w:'#fffbe3',s:'#b8a6d3',r:'#dd4a64',y:'#ffcf48',g:'#489960',l:'#ace766',b:'#976049',a:'#59ebe2',v:'#9866cb'}
 let facing='down',walking=false,stepTime=0
@@ -113,54 +115,6 @@ function walk(u,v){
  stepTime+=Math.hypot(u,v)
  const horizontal=Math.abs(u)>Math.abs(v)
  facing=horizontal?(u<0?'left':'right'):(v<0?'up':'down')
-}
-// Each row is one pixel tall. The left profile mirrors the right.
-const frogPixels={
- down:[
- '..kkkk....kkkk..',
- '.kllllk..kllllk.',
- '.kwwwwkkkkwwwwk.',
- '.kwkkwllllwkkwk.',
- '.kwkkwllllwkkwk.',
- 'klwwwwllllwwwwlk',
- 'klllllgllglllllk',
- 'klppkllllllkpplk',
- 'kglllkkkkkklllgk',
- '.kgglwwwwwwlggk.',
- '..kkaaaaaaaakk..',
- '.klgkwwwwwwkglk.',
- 'klglklwwwwlklglk',
- 'kgkkggkkkkggkkgk'],
- up:[
- '..kkkk....kkkk..',
- '.kllllk..kllllk.',
- '.klllgkkkkglllk.',
- '.kllgllllllgllk.',
- '.kllllllllllllk.',
- 'kllllggllllllllk',
- 'kllllllllggllllk',
- 'kgllgglllgllllgk',
- 'kggllllllllllggk',
- '.kggggggggggggk.',
- '..kkaaaaaaaakk..',
- '.klgkglgglagglk.',
- 'klglkggglgaalglk',
- 'kgkkggkkkkggkkgk'],
- right:[
- '.....kkk..kkkk..',
- '....klllkkllllk.',
- '....klllkwwwwwk.',
- '....klllkwwkkwk.',
- '...kllllkwwkkwk.',
- '..kllllllwwwwwlk',
- '..kllgglllllllgk',
- '..kllllppklllllk',
- '..kgllllllkkkkkk',
- '...kgglllwwwwwk.',
- '.aaakaaaaaaaak..',
- '..klggglgkwwwk..',
- '.kllglgllkwwk...',
- '.kgggkkggkkk....']
 }
 function sprite(i,a,b,size,dir='down'){
  const unit=Math.max(1,Math.round(size/16))
@@ -172,26 +126,25 @@ function sprite(i,a,b,size,dir='down'){
  }
  g.save();g.translate(Math.round(a)-8*unit,Math.round(b)-8*unit);g.scale(unit,unit)
  rect(2,14,12,2,'#35556940')
- if(i===2){
-  if(dir==='left'){g.translate(16,0);g.scale(-1,1)}
-  const rows=frogPixels[dir==='left'?'right':dir]
-  rows.forEach((row,y)=>{
-   for(let x=0;x<row.length;x++)if(row[x]!=='.')rect(x,y,1,1,row[x])
-  })
-  const side=dir==='left'||dir==='right'
-  for(const [x,dy] of [[1,foot],[side?7:10,1-foot]]){
-   rect(x,14+dy,5,1,'k');rect(x+1,13+dy,3,1,'l')
-  }
-  g.restore();return
+ function spike(x,y){
+  rect(x,y,1,1,'k');rect(x-1,y+1,3,2,'k');rect(x,y+1,1,2,'y')
+  rect(x-1,y+3,3,1,'y')
  }
  if(i<3&&dir!=='down'){
  const scarf=['r','y','a'][i]
  if(dir==='left'){g.translate(16,0);g.scale(-1,1)}
  const back=dir==='up'
+ if(i===2&&!back){
+  for(const y of [4,8]){
+   rect(0,y,1,1,'k');rect(0,y+1,4,2,'k');rect(1,y+1,3,1,'y');rect(2,y+2,2,1,'y')
+  }
+  rect(-2,10,2,3,'k');rect(-1,12,6,3,'k')
+  rect(-1,11,1,2,body);rect(0,12,4,2,body)
+ }
  for(const x of back?[3,9]:[4,8]){
   box(x,i===0?0:2,4,i===0?8:5,body)
   if(!i&&!back)rect(x+1,1,2,4,'p')
-
+  if(i===2&&!back)rect(x+1,3,2,2,'w')
  }
  box(3,10,10,5,body)
  rect(4-foot,14+foot,3,1,'k');rect(9+foot,15-foot,3,1,'k')
@@ -200,22 +153,23 @@ function sprite(i,a,b,size,dir='down'){
  if(!back){
   rect(11,7,1,2,'k');rect(9,9,2,1,'p')
   rect(14,9,2,1,'k');rect(13,9,1,1,body)
-  rect(1,11-foot,5,2,scarf);rect(0,10-foot,2,2,scarf)
+  if(i!==2){rect(1,11-foot,5,2,scarf);rect(0,10-foot,2,2,scarf)}
   if(i!==2)box(1,12,4,3,i?'s':'w')
  }else{
   if(i!==2)box(6,12,4,4,i?'s':'w')
-  else{rect(5,7,2,2,'g');rect(9,6,2,1,'g')}
+  else{spike(7,1);spike(7,5);rect(6,13,4,3,'k');rect(7,13,2,3,body)}
   rect(10,12,2,3,scarf);rect(12,13,2,2,scarf)
  }
- rect(3,11,10,2,scarf);rect(back?10:4,11,2,2,'y')
+ rect(3,11,10,2,scarf);if(i===2&&back)spike(7,10);rect(back?10:4,11,2,2,'y')
 }else if(i<5){
  for(let x of [3,9]){
  box(x,i===0?0:2,4,i===0?8:5,body)
  if(!i)rect(x+1,1,2,4,'p')
-
+ if(i===2)rect(x+1,3,2,2,'w')
  }
  box(3,10,10,5,body)
  rect(4,14+foot,3,1,'k');rect(9,15-foot,3,1,'k')
+ if(i===2)spike(7,1)
  box(1,4,14,8,body);rect(3,4,10,1,body)
  rect(4,5,3,1,'#ffffff88')
  for(let x of [5,10]){
@@ -344,7 +298,7 @@ function advanceReward(dt){
 function upgrade(){
  rewardTime=0;menu.className='reward'
  xp-=level+4;level++;tone(1046,.35);mode='level';drag=null;menu.hidden=false;$('#pause').disabled=true
- $('#tag').textContent='LEVEL '+level+(level===6?' · 관통탄 진화!':'');$('#title').textContent='선물 하나 골라요'
+ $('#tag').textContent='LEVEL '+level+(level===6?' · 관통탄 진화!':'');$('#title').textContent='레벨업!'
  $('#pick').style.display=start.style.display='none'
  let box=$('#info');box.innerHTML=''
  const opts=[['⭐ 공격력 +1',()=>power++],['🍬 발사 간격 −18%',()=>rate=Math.max(.1,rate*.82)],['🌱 이동 속도 +20',()=>speed+=20]]
