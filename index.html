@@ -52,9 +52,25 @@ strong{float:right}progress{width:100%;height:9px;accent-color:#418e66}
 #pause svg{width:58%;height:58%}
 #skillPrompt{display:none}
 .reward #skillPrompt{display:block;margin:0 0 2cqw;font-size:4.8cqw;text-shadow:0 2px 3px #382e50}
+
+#choices button canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#trophy.unread:after{content:'';position:absolute;right:-7px;top:-8px;width:3.6cqw;height:3.6cqw;border-radius:50%;background:#ff354f;border:2px solid white;box-shadow:0 1px 0 2px #392845}
+#toast{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:2cqw 6cqw;border:3px solid #362442;background:#372647f5;color:#ffde70;text-align:center;pointer-events:none;font-size:3.5cqw;box-shadow:inset 0 0 0 2px #ffe18f,0 4px #251b39}
+#toastName{display:block;color:white;font-size:4.5cqw}
+#toast:not([hidden]){animation:rise .24s ease-out}
+#menu:not([hidden])~#toast{bottom:auto;top:38%}
+#life{display:flex;gap:2px;max-width:42%;align-items:center}
+#life svg{width:6cqw;height:auto;min-width:0}
+header{pointer-events:none}#pause{pointer-events:auto}
+#score{font-size:3.7cqw;padding:2cqw}
+#skills{position:absolute;left:3%;top:23%;background:#281d40d9;color:#fffbe9;font:700 3.1cqw/1.55 system-ui;padding:1cqw 1.6cqw;pointer-events:none;border-left:3px solid #ffe379}
+#skills b{color:#ffe379;float:right;margin-left:2cqw}
+#skills div{clear:both}
+#skills[hidden],header:has(#pause[hidden]) #life{display:none}
+article em{color:#a41e3f;font-size:.8em;font-style:normal}
 </style>
-<main><canvas width="840" height="1400"></canvas><header><span id="score"></span><b id="life"></b><button id="pause" aria-label="일시정지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="3" width="6" height="18" rx="1.4"/><rect x="14" y="3" width="6" height="18" rx="1.4"/></svg></button></header><section id="menu"><small id="tag">몽실이의</small><h1 id="title">별사탕 생존전</h1><div id="skillPrompt">강화할 스킬을 선택하세요</div><div id="levels"></div><p id="info">드래그로 이동 · 가까운 적 자동 공격<br>캐릭터를 고르고 토벌을 시작해요!</p><button id="start">난이도 선택 ▶</button><button id="bgm">음악 켜짐</button><button id="retry">처음부터 다시 도전</button><button hidden id="back">← 캐릭터 선택</button><br><label id="pick">＋ 캐릭터 이미지 선택<input hidden type="file" accept="image/*"></label><div id="choices"><button>🐰</button><button>🐻</button><button>🦕</button></div></section><button id="trophy">★ 업적 도감</button>
-<dialog id="book"><div id="bar"><b id="total"></b><button id="close">닫기</button></div><div id="entries"></div></dialog></main>
+<main><canvas width="840" height="1400"></canvas><header><span id="score"></span><b id="life"></b><button id="pause" aria-label="일시정지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="3" width="6" height="18" rx="1.4"/><rect x="14" y="3" width="6" height="18" rx="1.4"/></svg></button></header><div id="skills" hidden></div><section id="menu"><small id="tag">몽실이의</small><h1 id="title">별사탕 생존전</h1><div id="skillPrompt">강화할 스킬을 선택하세요</div><div id="levels"></div><p id="info">드래그로 이동 · 가까운 적 자동 공격<br>캐릭터를 고르고 토벌을 시작해요!</p><button id="start">난이도 선택 ▶</button><button id="bgm">음악 켜짐</button><button id="retry">처음부터 다시 도전</button><button hidden id="back">← 캐릭터 선택</button><br><label id="pick">＋ 캐릭터 이미지 선택<input hidden type="file" accept="image/*"></label><div id="choices"><button aria-label="토끼"></button><button aria-label="곰"></button><button aria-label="아기 공룡"></button></div></section><button id="trophy">★ 업적 도감</button>
+<aside id="toast" role="status" hidden>★ 업적 달성 ★<b id="toastName"></b></aside><dialog id="book"><div id="bar"><b id="total"></b><button id="close">닫기</button></div><div id="entries"></div></dialog></main>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),ink='#503960',menu=$('#menu'),start=$('#start')
 g.scale(2,2);g.lineWidth=3;g.strokeStyle=ink;g.lineJoin='round'
@@ -116,7 +132,8 @@ function walk(u,v){
  const horizontal=Math.abs(u)>Math.abs(v)
  facing=horizontal?(u<0?'left':'right'):(v<0?'up':'down')
 }
-function sprite(i,a,b,size,dir='down'){
+const sceneContext=g
+function sprite(i,a,b,size,dir='down',g=sceneContext){
  const unit=Math.max(1,Math.round(size/16))
  const body=['#fff9ea','#d8945b','#8bdd84','#bf99fa','#745798'][i]
  const foot=i<3?(walking&&size===48?Math.floor(stepTime/14)%2:0):Math.floor(t*7)%2
@@ -188,9 +205,15 @@ function sprite(i,a,b,size,dir='down'){
  }
  g.restore()
 }
+buttons.forEach((b,i)=>{
+ const face=document.createElement('canvas')
+ face.width=16;face.height=12
+ sprite(i,8,8,16,'down',face.getContext('2d'))
+ b.append(face)
+})
 let progress={retries:0,streak:0,comeback:0,started:false},hits=0,saved=true
 try{Object.assign(progress,JSON.parse(localStorage.getItem('meadow.v1')||'{}'))}catch{saved=false}
-function save(){try{localStorage.setItem('meadow.v1',JSON.stringify(progress))}catch{saved=false}}
+function save(){checkMedals();try{localStorage.setItem('meadow.v1',JSON.stringify(progress))}catch{saved=false}}
 const medals=[
  ['tilDeath',1,'죽음까지 함께','최종 보스와 3초 이내 동귀어진'],
  ['together',1,'언제나 함께야..','해님과 달님을 3초 이내에 연달아 처치'],
@@ -205,6 +228,37 @@ const medals=[
  ...levels.flatMap(l=>[...[1,10,50,100].map(n=>[l.id,n,l.name+' 정복자 '+n,l.name+' '+n+'회 클리어']),[l.id+'perfect',1,l.rank===2?'인간 맞아?':l.name+' 완전무결',l.name+' 무피격 클리어']])
 ]
 const earned=()=>medals.filter(([key,n])=>progress[key]>=n)
+const medalId=([key,n])=>key+':'+n
+const known=new Set(earned().map(medalId))
+const pending=[]
+let toastLeft=0
+const toast=$('#toast')
+function unread(m){return !(progress.seen||[]).includes(medalId(m))}
+function badge(){
+ const hasNew=earned().some(unread)
+ $('#trophy').classList.toggle('unread',hasNew)
+ $('#trophy').setAttribute('aria-label',hasNew?'업적 도감, 새 업적 있음':'업적 도감')
+}
+badge()
+function checkMedals(){
+ for(const medal of earned()){
+  const id=medalId(medal)
+  if(known.has(id))continue
+  known.add(id);pending.push(medal[2])
+ }
+ badge()
+}
+function notifyStep(dt){
+ if(document.hidden||book.open||mode==='select'||mode==='home'||mode==='pause'||mode==='level'||mode==='reward'){
+  toast.hidden=true;return
+ }
+ toastLeft-=dt
+ if(toastLeft<=0&&pending.length){
+  $('#toastName').textContent=pending.shift()
+  toastLeft=3.2;tone(988,.26)
+ }
+ toast.hidden=toastLeft<=0
+}
 let before=[]
 function beginRun(){ending=null;twins=false;firstTwin=null;stationary=0;rage=null;beat=nextBeat=0;
  before=earned();hits=0
@@ -233,11 +287,11 @@ function finishRun(win){
 const book=$('#book')
 $('#trophy').onclick=()=>{
  $('#total').textContent='업적 도감  '+earned().length+' / '+medals.length
- $('#entries').innerHTML='<p>재시작 '+progress.retries+'회 · 현재 '+progress.streak+'연패'+(saved?'':' · 저장 불가')+'</p>'+medals.map(([key,n,title,desc])=>{
+ $('#entries').innerHTML='<p>재시작 '+progress.retries+'회 · 현재 '+progress.streak+'연패'+(saved?'':' · 저장 불가')+'</p>'+medals.slice().sort((a,b)=>Number(earned().includes(b)&&unread(b))-Number(earned().includes(a)&&unread(a))).map(([key,n,title,desc])=>{
  let v=progress[key]||0;if(!v&&['tilDeath','together','onlyChild','delivery','fury','lastHeart','lastDance','unbroken','hardperfect'].includes(key)){title='???';desc='어려움 히든 업적'}
- return '<article class="'+(v>=n?'gold':'')+'"><b>'+(v>=n?'★ ':'☆ ')+title+'</b><strong>'+Math.min(v,n)+' / '+n+'</strong><div>'+desc+'</div><progress max="'+n+'" value="'+v+'"></progress></article>'
+ return '<article class="'+(v>=n?'gold':'')+'"><b>'+(v>=n?'★ ':'☆ ')+title+'</b><strong>'+Math.min(v,n)+' / '+n+'</strong><div>'+(v>=n&&unread([key,n])?'<em>NEW · </em>':'')+desc+'</div><progress max="'+n+'" value="'+v+'"></progress></article>'
  }).join('')
- book.showModal();$('#entries').scrollTop=0
+ book.showModal();progress.seen=earned().map(medalId);pending.length=0;toastLeft=0;toast.hidden=true;save();$('#entries').scrollTop=0
 }
 $('#close').onclick=()=>book.close()
 function tone(f,d=.09){
@@ -265,7 +319,7 @@ let grace=1.6,bonus=0,magnet=150,gems=[];let level=1,xp=0,power=1,rate=.45,speed
 const oldStart=start.onclick
 start.onclick=()=>{
  if(mode!=='pause'&&mode!=='select')return selectLevel()
- if(mode!=='pause'){beginRun();facing='down';walking=false;stepTime=0;grace=1.6;bonus=0;magnet=150;gems=[];level=power=1;xp=worldX=worldY=0;rate=chosen===2?.34:.45;speed=chosen===0?160:135}
+ if(mode!=='pause'){beginRun();skillLevels={'공격력':1,'발사 속도':1,'이동 속도':1};refreshSkills();facing='down';walking=false;stepTime=0;grace=1.6;bonus=0;magnet=150;gems=[];level=power=1;xp=worldX=worldY=0;rate=chosen===2?.34:.45;speed=chosen===0?160:135}
  try{ac??=new AudioContext();ac.resume();tone(660)}catch{}
  oldStart();x=210;y=350
 }
@@ -288,6 +342,20 @@ c.onpointerdown=e=>{
 c.onpointermove=steer
 c.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
 function near(a,b,r){return Math.hypot(a.x-b.x,a.y-b.y)<r}
+let skillLevels={}
+function refreshSkills(){
+ $('#skills').innerHTML=Object.entries(skillLevels).map(([name,n])=>'<div>'+name+'<b>Lv.'+n+'</b></div>').join('')
+}
+let lifeKey=''
+function refreshLife(){
+ const max=difficulty.hp+bonus+(chosen===1?1:0)
+ const key=hp+'/'+max
+ if(key===lifeKey)return
+ lifeKey=key
+ $('#life').setAttribute('aria-label','체력 '+hp+' / '+max)
+ $('#life').innerHTML=Array.from({length:max},(_,i)=>
+ '<svg viewBox="0 0 13 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#302239" d="M2 0h3v1h1v1h1V1h1V0h3v1h1v1h1v4h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5v-1H4V9H3V8H2V7H1V6H0V2h1V1h1Z"/><path fill="'+(i<hp?'#ff3864':'#97859c')+'" d="M2 2h3v1h1v1h1V3h1V2h3v4h-1v1H9v1H8v1H7v1H6V9H5V8H4V7H3V6H2Z"/><path fill="white" d="M3 3h2v1H4v1H3Z"/></svg>').join('')
+}
 let rewardTime=0
 function advanceReward(dt){
  rewardTime+=dt
@@ -301,17 +369,17 @@ function upgrade(){
  $('#tag').textContent='LEVEL '+level+(level===6?' · 관통탄 진화!':'');$('#title').textContent='레벨업!'
  $('#pick').style.display=start.style.display='none'
  let box=$('#info');box.innerHTML=''
- const opts=[['⭐ 공격력 +1',()=>power++],['🍬 발사 간격 −18%',()=>rate=Math.max(.1,rate*.82)],['🌱 이동 속도 +20',()=>speed+=20]]
- if(boss&&power>=10)opts[0]=['🛡 피격 후 무적 +0.5초',()=>grace+=.5]
- if(rate<=.1)opts[1]=['🧲 보석 흡수 거리 +20',()=>magnet+=20]
- if(boss&&rate<=.1)opts[1]=['💗 최대 체력 +1',()=>{bonus++;hp++}]
- if(hp<bonus+difficulty.hp+(chosen===1?1:0))opts[2]=['💗 체력 1 회복',()=>hp++]
+ const opts=[['공격력',()=>power++],['발사 속도',()=>rate=Math.max(.1,rate*.82)],['이동 속도',()=>speed+=20]]
+ if(boss&&power>=10)opts[0]=['무적 시간',()=>grace+=.5]
+ if(rate<=.1)opts[1]=['흡수 거리',()=>magnet+=20]
+ if(boss&&rate<=.1)opts[1]=['최대 체력',()=>{bonus++;hp++}]
+ if(hp<bonus+difficulty.hp+(chosen===1?1:0))opts[2]=['체력 회복',()=>hp++]
  for(let [name,apply] of opts){
- let b=document.createElement('button');b.textContent=name;b.style.cssText='display:block;margin:3cqw auto;font-size:4.5cqw;padding:2cqw'
+ let b=document.createElement('button');b.textContent=name+' +1';b.style.cssText='display:block;margin:3cqw auto;font-size:4.5cqw;padding:2cqw'
  b.onclick=()=>{
   if(mode!=='level'||rewardTime<.4)return
-  apply();mode='reward';rewardTime=0
-  b.className='picked';b.textContent='✓ '+name
+  apply();if(name!=='체력 회복'){skillLevels[name]=(skillLevels[name]||0)+1;refreshSkills()}mode='reward';rewardTime=0
+  b.className='picked';b.textContent='✓ '+name+' +1'
   menu.className='reward done';tone(784,.32)
  };box.append(b)
  }
@@ -722,7 +790,7 @@ let d=Math.min(.035,(now-last)/1000);last=now;if(mode==='play')tick(d);else if(m
 g.clearRect(0,0,420,700)
 for(let i=0;i<46;i++)dot(i*131%420,(i*83+now*.018)%710,1+i%3,'#ffffffaa')
 for(let i=0;i<8;i++)dot(i*66,715,48+i%3*12,'#fff9')
-$('#score').textContent='★ '+String(points).padStart(5,'0');$('#life').textContent='💗'.repeat(Math.max(0,hp))
+$('#score').textContent='★ '+String(points).padStart(5,'0');refreshLife();notifyStep(d);$('#skills').hidden=mode!=='play'
 $('#pause').hidden=mode!=='play'
 if(menu.hidden||mode==='level'||mode==='reward'){field()
 const sky=foes.find(a=>a.side)
