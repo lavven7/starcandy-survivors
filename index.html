@@ -33,7 +33,22 @@ strong{float:right}progress{width:100%;height:9px;accent-color:#418e66}
 
 #retry{display:none}
 .paused #retry{display:block;margin:5cqw auto;background:#fff2bd;color:#382e50;font-size:4cqw}
-#bgm{display:none}.paused #bgm{display:block;margin:3cqw auto;padding:1cqw;font-size:4cqw;width:45%;background:#56417b}</style>
+#bgm{display:none}.paused #bgm{display:block;margin:3cqw auto;padding:1cqw;font-size:4cqw;width:45%;background:#56417b}
+#menu.reward{inset:0;display:flex;flex-direction:column;justify-content:center;background:#281d47a8;color:white;animation:veil .34s ease-out}
+.reward #tag{font-size:4.2cqw;color:#ffe18a}
+.reward h1{font-size:8cqw;margin:4cqw 0;animation:rise .36s ease-out}
+.reward #info{margin:0}
+.reward #info button{width:76%;background:#fff6df;color:#392b50;border:3px solid #382e50;animation:rise .36s ease-out both;transition:opacity .2s,background .2s,transform .2s}
+.reward #info button:nth-child(2){animation-delay:.055s}
+.reward #info button:nth-child(3){animation-delay:.11s}
+.reward #info button.picked{background:#ffdb68;transform:scale(1.06)}
+.reward.done #info button:not(.picked){opacity:.32}
+#menu.reward.done{animation:leave .28s .39s ease-in forwards}
+@keyframes veil{from{background:#281d4700}}
+@keyframes rise{from{translate:0 4cqw}to{translate:0 0}}
+@keyframes leave{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#menu.reward,#menu.reward.done,.reward h1,.reward #info button{animation:none;transition:none}}
+</style>
 <main><canvas width="840" height="1400"></canvas><header><span id="score"></span><b id="life"></b><button id="pause" aria-label="일시정지">Ⅱ</button></header><section id="menu"><small id="tag">몽실이의</small><h1 id="title">별사탕 생존전</h1><div id="levels"></div><p id="info">드래그로 이동 · 가까운 적 자동 공격<br>캐릭터를 고르고 토벌을 시작해요!</p><button id="start">난이도 선택 ▶</button><button id="bgm">음악 켜짐</button><button id="retry">처음부터 다시 도전</button><button hidden id="back">← 캐릭터 선택</button><br><label id="pick">＋ 캐릭터 이미지 선택<input hidden type="file" accept="image/*"></label><div id="choices"><button>🐰</button><button>🐻</button><button>🐸</button></div></section><button id="trophy">★ 업적 도감</button>
 <dialog id="book"><div id="bar"><b id="total"></b><button id="close">닫기</button></div><div id="entries"></div></dialog></main>
 <script>
@@ -89,17 +104,49 @@ const buttons=document.querySelectorAll('#choices button')
 buttons.forEach((b,i)=>{b.onclick=()=>{chosen=i;pic=null;if(mode==='home')$('#info').innerHTML=['토끼 · 이동 속도 증가','곰 · 최대 체력 +1','개구리 · 빠른 연사'][i]+'<br>보석을 모아 레벨 6에서 관통탄 진화!';buttons.forEach(z=>z.classList.toggle('active',z===b))}})
 buttons[0].onclick()
 const colors={k:'#382e50',p:'#ff8399',w:'#fffbe3',s:'#b8a6d3',r:'#dd4a64',y:'#ffcf48',g:'#489960',l:'#ace766',b:'#976049',a:'#59ebe2',v:'#9866cb'}
-function sprite(i,a,b,size){
+let facing='down',walking=false,stepTime=0
+function walk(u,v){
+ walking=Math.hypot(u,v)>.01
+ if(!walking)return
+ stepTime+=Math.hypot(u,v)
+ const horizontal=Math.abs(u)>Math.abs(v)
+ facing=horizontal?(u<0?'left':'right'):(v<0?'up':'down')
+}
+function sprite(i,a,b,size,dir='down'){
  const unit=Math.max(1,Math.round(size/16))
  const body=['#fff9ea','#d8945b','#8bdd84','#bf99fa','#745798'][i]
- const foot=Math.floor(t*7)%2
+ const foot=i<3?(walking&&size===48?Math.floor(stepTime/14)%2:0):Math.floor(t*7)%2
  function rect(x,y,w,h,c){g.fillStyle=colors[c]||c;g.fillRect(x,y,w,h)}
  function box(x,y,w,h,c){
  rect(x+1,y,w-2,h,'k');rect(x,y+1,w,h-2,'k');rect(x+1,y+1,w-2,h-2,c)
  }
  g.save();g.translate(Math.round(a)-8*unit,Math.round(b)-8*unit);g.scale(unit,unit)
  rect(2,14,12,2,'#35556940')
- if(i<5){
+ if(i<3&&dir!=='down'){
+ const scarf=['r','y','a'][i]
+ if(dir==='left'){g.translate(16,0);g.scale(-1,1)}
+ const back=dir==='up'
+ for(const x of back?[3,9]:[4,8]){
+  box(x,i===0?0:2,4,i===0?8:5,body)
+  if(!i&&!back)rect(x+1,1,2,4,'p')
+  if(i===2&&!back)rect(x+1,3,2,2,'w')
+ }
+ box(3,10,10,5,body)
+ rect(4-foot,14+foot,3,1,'k');rect(9+foot,15-foot,3,1,'k')
+ box(back?1:3,4,back?14:12,8,body)
+ rect(5,5,3,1,'#ffffff88')
+ if(!back){
+  rect(11,7,1,2,'k');rect(9,9,2,1,'p')
+  rect(14,9,2,1,'k');rect(13,9,1,1,body)
+  rect(1,11-foot,5,2,scarf);rect(0,10-foot,2,2,scarf)
+  if(i!==2)box(1,12,4,3,i?'s':'w')
+ }else{
+  if(i!==2)box(6,12,4,4,i?'s':'w')
+  else{rect(5,7,2,2,'g');rect(9,6,2,1,'g')}
+  rect(10,12,2,3,scarf);rect(12,13,2,2,scarf)
+ }
+ rect(3,11,10,2,scarf);rect(back?10:4,11,2,2,'y')
+}else if(i<5){
  for(let x of [3,9]){
  box(x,i===0?0:2,4,i===0?8:5,body)
  if(!i)rect(x+1,1,2,4,'p')
@@ -183,7 +230,7 @@ function tone(f,d=.09){
  o.type='triangle';o.frequency.value=f;v.gain.value=.065;v.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d)
  o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+d)
 }
-function hero(a,b,s){if(!pic)return sprite(chosen,a,b+2*Math.sin(t*10),48*s);let k=66*s/Math.max(pic.width,pic.height),w=pic.width*k,h=pic.height*k;g.drawImage(pic,a-w/2,b-h/2,w,h)}
+function hero(a,b,s){if(!pic)return sprite(chosen,a,b+(s===1&&walking?2*Math.sin(stepTime*.22):0),48*s,s===1?facing:'down');let k=66*s/Math.max(pic.width,pic.height),w=pic.width*k,h=pic.height*k;g.drawImage(pic,a-w/2,b-h/2,w,h)}
 $('input').onchange=e=>{let f=e.target.files[0];if(!f)return;let im=new Image();im.onload=()=>{pic=im;URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)}
 function panel(m){menu.className=m==='pause'?'paused':'';$('#back').hidden=true;mode=m;drag=null;menu.hidden=m==='play';$('#pause').disabled=menu.hidden===false;$('#pick').style.display=m==='pause'?'none':'inline-block'
 if(menu.hidden)return
@@ -196,13 +243,13 @@ $('#pause').onclick=()=>{if(mode==='play')panel('pause')}
 let keys={}
 onkeydown=e=>{keys[e.key]=true;if(e.key==='Escape')$('#pause').click()}
 onkeyup=e=>keys[e.key]=false
-document.onvisibilitychange=()=>{if(document.hidden){keys={};$('#pause').click()}}
+document.onvisibilitychange=()=>{if(document.hidden){keys={};if(mode==='reward')advanceReward(1);$('#pause').click()}}
 
 let grace=1.6,bonus=0,magnet=150,gems=[];let level=1,xp=0,power=1,rate=.45,speed=135,worldX=0,worldY=0
 const oldStart=start.onclick
 start.onclick=()=>{
  if(mode!=='pause'&&mode!=='select')return selectLevel()
- if(mode!=='pause'){beginRun();grace=1.6;bonus=0;magnet=150;gems=[];level=power=1;xp=worldX=worldY=0;rate=chosen===2?.34:.45;speed=chosen===0?160:135}
+ if(mode!=='pause'){beginRun();facing='down';walking=false;stepTime=0;grace=1.6;bonus=0;magnet=150;gems=[];level=power=1;xp=worldX=worldY=0;rate=chosen===2?.34:.45;speed=chosen===0?160:135}
  try{ac??=new AudioContext();ac.resume();tone(660)}catch{}
  oldStart();x=210;y=350
 }
@@ -225,7 +272,15 @@ c.onpointerdown=e=>{
 c.onpointermove=steer
 c.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
 function near(a,b,r){return Math.hypot(a.x-b.x,a.y-b.y)<r}
+let rewardTime=0
+function advanceReward(dt){
+ rewardTime+=dt
+ if(mode==='reward'&&rewardTime>=.68){
+  start.style.display='';panel('play')
+ }
+}
 function upgrade(){
+ rewardTime=0;menu.className='reward'
  xp-=level+4;level++;tone(1046,.35);mode='level';drag=null;menu.hidden=false;$('#pause').disabled=true
  $('#tag').textContent='LEVEL '+level+(level===6?' · 관통탄 진화!':'');$('#title').textContent='선물 하나 골라요'
  $('#pick').style.display=start.style.display='none'
@@ -237,7 +292,12 @@ function upgrade(){
  if(hp<bonus+difficulty.hp+(chosen===1?1:0))opts[2]=['💗 체력 1 회복',()=>hp++]
  for(let [name,apply] of opts){
  let b=document.createElement('button');b.textContent=name;b.style.cssText='display:block;margin:3cqw auto;font-size:4.5cqw;padding:2cqw'
- b.onclick=()=>{apply();start.style.display='';panel('play')};box.append(b)
+ b.onclick=()=>{
+  if(mode!=='level'||rewardTime<.4)return
+  apply();mode='reward';rewardTime=0
+  b.className='picked';b.textContent='✓ '+name
+  menu.className='reward done';tone(784,.32)
+ };box.append(b)
  }
 }
 
@@ -512,7 +572,7 @@ function lastShots(d){
   let u=(keys.ArrowRight||keys.d||0)-(keys.ArrowLeft||keys.a||0),v=(keys.ArrowDown||keys.s||0)-(keys.ArrowUp||keys.w||0)
   if(drag){u=drag.dx/35;v=drag.dy/35}
   const k=d*speed/Math.max(1,Math.hypot(u,v))
-  worldX+=u*k;worldY+=v*k
+  walk(u*k,v*k);worldX+=u*k;worldY+=v*k
   for(const q of rain){q.x+=q.v*d-u*k;q.y+=q.w*d-v*k;q.life-=d}
   if(safe<=0&&rain.some(q=>near(q,{x,y},22))){hits++;hp--;safe=grace;tone(140)}
   rain=rain.filter(q=>q.life>0)
@@ -540,7 +600,7 @@ function tick(d){
  let u=(keys.ArrowRight||keys.d||0)-(keys.ArrowLeft||keys.a||0),v=(keys.ArrowDown||keys.s||0)-(keys.ArrowUp||keys.w||0)
  if(drag){u=drag.dx/35;v=drag.dy/35}
  let k=d*speed/Math.max(1,Math.hypot(u,v));u*=k;v*=k
- if(u||v)stationary=0;worldX+=u;worldY+=v
+ walk(u,v);if(u||v)stationary=0;worldX+=u;worldY+=v
  for(let a of [...foes,...shots,...rain,...gems,...fx]){a.x-=u;a.y-=v}
  if(rage){
  for(const p of rage.marks){p.x-=u;p.y-=v}
@@ -642,13 +702,13 @@ function hud(){
 }
 let last=0
 function draw(now){
-let d=Math.min(.035,(now-last)/1000);last=now;if(mode==='play')tick(d)
+let d=Math.min(.035,(now-last)/1000);last=now;if(mode==='play')tick(d);else if(mode==='level'||mode==='reward')advanceReward(d)
 g.clearRect(0,0,420,700)
 for(let i=0;i<46;i++)dot(i*131%420,(i*83+now*.018)%710,1+i%3,'#ffffffaa')
 for(let i=0;i<8;i++)dot(i*66,715,48+i%3*12,'#fff9')
 $('#score').textContent='★ '+String(points).padStart(5,'0');$('#life').textContent='💗'.repeat(Math.max(0,hp))
 $('#pause').hidden=mode!=='play'
-if(menu.hidden){field()
+if(menu.hidden||mode==='level'||mode==='reward'){field()
 const sky=foes.find(a=>a.side)
 if(sky){
  g.fillStyle=firstTwin===null?'#ffb55c30':sky.side<0?'#f455284a':'#37337e66'

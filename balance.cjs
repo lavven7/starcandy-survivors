@@ -34,7 +34,7 @@ for(let i=0;i<count;i++){
  if(boss&&!bl)bl=level
  if(mode==='level'){
  let choice=policy===3?0:policy!==5&&hp<difficulty.hp+(chosen===1?1:0)?2:policy===4?0:power<2||power<6&&rate<.24||rate<=.1?0:1
- $('#info').children[choice].onclick()
+ advanceReward(.5);$('#info').children[choice].onclick();advanceReward(.7)
  }
  peak=Math.max(peak,foes.length)
  }
